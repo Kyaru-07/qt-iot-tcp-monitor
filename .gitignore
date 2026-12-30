@@ -47,6 +47,9 @@ target_wrapper.*
 # QtCreator CMake
 CMakeLists.txt.user*
 
+# QtCreator 本地缓存目录
+/.qtcreator/
+
 # QtCreator 4.8< compilation database
 compile_commands.json
 
