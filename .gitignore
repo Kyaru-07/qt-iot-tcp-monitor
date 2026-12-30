@@ -54,3 +54,26 @@ compile_commands.json
 *creator.user*
 
 *_qmlcache.qrc
+
+# Qt / CMake build dirs
+build*/
+cmake-build-*/
+out/
+CMakeFiles/
+*.obj
+*.pdb
+*.exe
+
+# runtime data
+data/*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
