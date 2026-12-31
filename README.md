@@ -42,26 +42,43 @@ cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_PREFIX_PATH="C:/Qt/6.6.0/mingw_
 cmake --build build -j
 ```
 
-用 Qt Creator 打开仓库根目录的 `CMakeLists.txt` 即可直接构建运行。
+用 Qt Creator 打开仓库根目录的 `CMakeLists.txt` 即可直接构建运行（默认同时构建两个目标：界面程序 `IotTcpMonitor` 和控制台模拟器 `iot-simulator`）。
 
 默认监听端口：`9000`（可在界面或配置中修改）。
 
-## 目录结构（当前骨架 + 规划）
+模拟器（在 build 目录下运行，平台先启动监听）：
+
+```powershell
+.\iot-simulator.exe --host 127.0.0.1 --port 9000 --id dev --count 3 --interval 2000
+```
+
+常用参数：`--count` 设备数量（1–50）、`--interval` 上报周期毫秒（100–60000）、`--offline` 注册后断开（演示离线告警）、`--silent` 不再发报文（演示心跳超时）、`--no-ack` 命令不应答（演示 5 秒命令超时）、`--split` 每帧拆两段发送（演示半包拼接）、`--help` 查看全部选项。
+
+## 目录结构
 
 ```
 qt-iot-tcp-monitor/
-├─ CMakeLists.txt          # 顶层构建（后期：监控平台 + 模拟器两个目标）
-├─ main.cpp                # 程序入口
-├─ mainwindow.h / .cpp / .ui   # 主窗口（当前 Qt 默认骨架，界面从这里展开）
+├─ CMakeLists.txt          # 顶层构建（监控平台 + 模拟器两个目标）
 ├─ README.md
 ├─ .gitignore
-├─ src/                    # 规划：core/ 协议与设备管理、net/ TcpServer 与切帧、
-│                          #       model/ 表格模型、db/ SQLite、ui/ 各功能页面
-├─ simulator/              # 独立设备模拟器（--id/--interval/--offline）
-├─ tests/                  # 测试用例脚本与报文样本
-├─ docs/                   # 协议说明、设计笔记
-└─ data/                   # 运行时数据库（不入库）
+├─ src/
+│  ├─ main.cpp             # 程序入口
+│  ├─ core/
+│  │  └─ protocol.h/.cpp   # 协议编解码与校验
+│  ├─ net/
+│  │  ├─ tcpserver.h/.cpp  # TCP 监听、连接与接入
+│  │  └─ lineframer.h/.cpp # 按行切帧（粘包/半包/超长帧）
+│  └─ ui/
+│     └─ mainwindow.h/.cpp/.ui   # 主窗口
+├─ simulator/
+│  ├─ simulator_main.cpp   # 模拟器入口（解析命令行参数）
+│  ├─ simulatordevice.h/.cpp     # 单台模拟设备（注册/遥测/心跳/应答/故障注入）
+├─ docs/                   # 协议说明、设计笔记（ui-design.md 等）
+└─ data/                   # 运行时数据库（不入库，待建）
 ```
+
+规划中但尚未创建：`src/model/`（表格模型）、`src/db/`（SQLite）、`src/ui/` 下各功能页面、
+`tests/`（测试用例脚本与报文样本）。
 
 ## 通信协议 v1（草案）
 
