@@ -24,6 +24,8 @@ qt_add_executable(IotTcpMonitor
     ui/mainwindow.h
     ui/mainwindow.cpp
     ui/mainwindow.ui
+    device/devicemanager.h
+    device/devicemanager.cpp
 )
 
 target_link_libraries(IotTcpMonitor
