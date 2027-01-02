@@ -50,7 +50,7 @@
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton">
+        <widget class="QPushButton" name="btnListen">
          <property name="text">
           <string>开始监听</string>
          </property>
@@ -103,7 +103,7 @@
         </spacer>
        </item>
        <item>
-        <widget class="QLabel" name="label">
+        <widget class="QLabel" name="labelSummary">
          <property name="text">
           <string>0 在线 /0 离线</string>
          </property>
