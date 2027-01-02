@@ -24,8 +24,17 @@ qt_add_executable(IotTcpMonitor
     ui/mainwindow.h
     ui/mainwindow.cpp
     ui/mainwindow.ui
+    ui/iconfont.h
+    ui/iconfont.cpp
     device/devicemanager.h
     device/devicemanager.cpp
+    model/devicetablemodel.h
+    model/devicetablemodel.cpp
+    model/messagelogmodel.h
+    model/messagelogmodel.cpp
+    codicons.qrc
+    ui/overviewpage.h ui/overviewpage.cpp ui/overviewpage.ui
+    ui/logpage.h ui/logpage.cpp ui/logpage.ui
 )
 
 target_link_libraries(IotTcpMonitor
@@ -33,6 +42,7 @@ target_link_libraries(IotTcpMonitor
         iotcore
         Qt6::Widgets
         Qt6::Network
+        Qt6::Svg
 )
 
 install(TARGETS IotTcpMonitor

@@ -4,7 +4,7 @@ Qt 6 课程设计 · 选题 16 号：**TCP 多设备通信监控平台**
 
 一个基于 TCP 的本地多设备通信监控平台：多个模拟设备通过 TCP 接入并上报遥测与心跳，平台解析报文、维护设备在线状态、记录通信日志与告警，并向指定设备下发命令、等待应答。设备侧由仓库内的**独立模拟器程序**扮演，走真实 TCP 连接。
 
-> 当前状态：**通信链路已打通**（2027-01-01）。协议编解码与校验、按行切帧、多设备 TCP 接入、设备状态管理、独立模拟器已完成；1/1 检查点（连发 100 条不丢 + 半包拼接）已实测通过。界面页面、命令闭环、心跳超时、持久化待实现，详见下方功能状态表。
+> 当前状态：**通信链路与界面数据流已打通**（2027-01-02）。协议编解码与校验、按行切帧、多设备 TCP 接入、设备状态管理、独立模拟器已完成；总览页（统计卡 + 设备表 + 最近告警）与通信日志页（实时追加、双栏详情、暂停/清空/过滤）已接入真实数据；顶栏可开始/停止监听并选择端口。1/1 检查点（连发 100 条不丢 + 半包拼接）与 1/2 界面联调已实测通过。命令闭环、心跳超时、持久化待实现，详见下方功能状态表。
 
 ## 课程信息
 
@@ -23,10 +23,10 @@ Qt 6 课程设计 · 选题 16 号：**TCP 多设备通信监控平台**
 |---|---|---|---|
 | F1 | 多设备接入 | `QTcpServer` 同时管理多个设备连接 | ✅ |
 | F2 | 报文解析与校验 | 一行一条 JSON，缺字段/非法 JSON 有明确错误 | ✅ |
-| F3 | 设备识别与状态管理 | 设备标识、在线/离线、最近通信时间 | ✅（内存态，界面展示待 1/2） |
+| F3 | 设备识别与状态管理 | 设备标识、在线/离线、最近通信时间 | ✅（内存态，总览设备表已展示） |
 | F4 | 心跳与超时检测 | 心跳上报 + 超时判定离线 | ⬜ |
 | F5 | 命令下发与应答 | 命令序号 seq、ack 匹配、重复应答去重、超时告警 | ⬜ |
-| F6 | 通信日志 | 原始报文 / 解析结果双栏、暂停、清空、过滤 | ⬜ |
+| F6 | 通信日志 | 原始报文 / 解析结果双栏、暂停、清空、过滤 | ✅（接收方向；命令 ↓ 记录待 1/3 接入） |
 | F7 | 数据持久化 | SQLite 存设备、消息、告警 | ⬜ |
 | F8 | 历史与告警查询 | 条件查询、告警确认、CSV 导出 | ⬜ |
 | F9 | 独立模拟器 | 可配设备 ID、上报周期、离线模式、命令应答 | ✅ |
@@ -70,8 +70,15 @@ qt-iot-tcp-monitor/
 │  │  └─ lineframer.h/.cpp # 按行切帧（粘包/半包/超长帧）
 │  ├─ device/
 │  │  └─ devicemanager.h/.cpp   # 设备注册、在线状态、遥测/最近通信时间
+│  ├─ model/
+│  │  ├─ devicetablemodel.h/.cpp  # 总览设备表模型（QAbstractTableModel）
+│  │  └─ messagelogmodel.h/.cpp   # 通信日志模型（上限 5000 条 + 过滤）
 │  └─ ui/
-│     └─ mainwindow.h/.cpp/.ui   # 主窗口
+│     ├─ mainwindow.h/.cpp/.ui   # 主窗口（顶栏/导航/页面装配）
+│     ├─ overviewpage.h/.cpp/.ui # 总览页：统计卡 + 设备表 + 最近告警
+│     ├─ logpage.h/.cpp/.ui      # 通信日志页：表格 + 双栏详情 + 暂停/清空/过滤
+│     └─ iconfont.h/.cpp         # Codicons 图标字体封装（IconFont）
+│  └─ assets/codicons/           # Codicons 图标字体 + 许可说明（见其中 README.md）
 ├─ simulator/
 │  ├─ simulator_main.cpp   # 模拟器入口（解析命令行参数）
 │  ├─ simulatordevice.h/.cpp     # 单台模拟设备（注册/遥测/心跳/应答/故障注入）
@@ -80,7 +87,40 @@ qt-iot-tcp-monitor/
 └─ data/                   # 运行时数据库（不入库，待建）
 ```
 
-规划中但尚未创建：`src/model/`（表格模型）、`src/db/`（SQLite）、`src/ui/` 下各功能页面。
+规划中但尚未创建：`src/db/`（SQLite）、`src/ui/` 下的设备控制页与历史告警页（当前为占位页）、命令与告警模块。
+
+## 图标库（Codicons）
+
+界面图标使用 VS Code 的 **Codicons** 图标字体（`@vscode/codicons` 0.0.46-24，CC-BY-4.0；许可与出处见
+`src/assets/codicons/README.md`）。每个图标另有一份 SVG 图片放在 `src/assets/codicons/icons/`，由
+`src/codicons.qrc` 以 `:/icons/<图标名>.svg` 的形式编进 `IotTcpMonitor`（顶层 CMake 打开了 `CMAKE_AUTORCC`，
+`codicons.qrc` 列在 `src/CMakeLists.txt` 的目标源里；图标渲染需要 Qt Svg 模块，已链接 `Qt6::Svg`）。
+字体本身在 `:/codicons/codicon.ttf`，不需要拷贝 DLL/字体文件。
+
+图标库已按本项目需要精简为 **62 个 SVG**（原来 746 个，其余已删除；清单见 `src/assets/codicons/README.md`）。
+
+**在 Qt Designer 里用**：编辑列表项 / 按钮等控件的 `icon` 属性 → 点属性右侧的下拉箭头 → 选「选择资源…」
+（Choose Resource…）→ 在资源树 `/icons` 下选 `dashboard.svg` 之类的图标。不要选「从主题设置图标」，
+那是系统主题图标（QIcon::fromTheme），不是 Codicons。
+
+> 注意：Qt Creator 20.0.1 内置 Designer 组件（Qt6DesignerComponents 6.11.1）在「编辑列表窗口部件」对话框里
+> 选图标时会访问违例闪退。侧栏条目已改由 `mainwindow.cpp` 的 `setupNavigation()` 在代码里重建并设图标，
+> 不要在 Designer 里给列表条目设 icon；其他控件的图标也建议在 `ui->setupUi(this)` 之后用
+> `setIcon(QIcon(":/icons/xxx.svg"))` 设置。
+
+**在代码里用**：
+
+```cpp
+item->setIcon(QIcon(QStringLiteral(":/icons/dashboard.svg")));   // 直接用 qrc 里的 SVG
+// 需要按颜色/字号动态出图时用 IconFont（字体渲染）：
+item->setIcon(IconFont::icon(QStringLiteral("dashboard"), QColor(0x4a, 0x55, 0x68), 18));
+label->setFont(IconFont::font(20));
+label->setText(IconFont::glyph(QStringLiteral("warning")));
+```
+
+图标名即 `codicon-xxx` 的 `xxx`，保留图标的对照表在 `src/assets/codicons/codicon.csv`（字体仍为完整版，
+`IconFont::hasGlyph(name)` 可校验字形；但 `:/icons/*.svg` 只有精简后的 62 个）。
+侧栏 4 个入口已使用 `dashboard` / `device-desktop` / `output` / `history`（`:/icons/…svg`）。
 
 ## 通信协议 v1（草案）
 
@@ -127,10 +167,10 @@ qt-iot-tcp-monitor/
 
 | 页面 | 内容 |
 |---|---|
-| 总览 | 统计卡片（在线设备数 / 消息数 / 告警数）、设备表、状态灯 |
-| 设备详情与控制 | 选中设备详情 + 命令面板 + 应答回显 + 最近遥测 |
-| 通信日志 | 原始报文/解析结果双栏、暂停、清空、按设备/关键词过滤 |
-| 历史与告警 | 按时间/设备查询历史、告警确认、CSV 导出 |
+| 总览 | 统计卡片（在线设备数 / 离线设备数 / 今日消息 / 未确认告警）、设备表、最近告警（已实现） |
+| 设备详情与控制 | 选中设备详情 + 命令面板 + 应答回显 + 最近遥测（1/3 实现） |
+| 通信日志 | 原始报文/解析结果双栏、暂停、清空、按设备/类型/关键词过滤（已实现，接收方向） |
+| 历史与告警 | 按时间/设备查询历史、告警确认、CSV 导出（1/5 实现） |
 
 > 若时间紧张，合并为三页（总览+控制、日志、历史+告警）。
 
